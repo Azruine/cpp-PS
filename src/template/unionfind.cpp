@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <vector>
+
 class UnionFind {
     std::vector<size_t> data;
     std::vector<uint8_t> rank;

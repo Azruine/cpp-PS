@@ -27,19 +27,17 @@ public:
         }
         return root;
     }
-    auto find(auto x) { return x != data[x] ? find(data[x]) : x; }
     void merge(size_t x, size_t y) {
-        x = find(x), y = find(y);
+        x = find(x);
+        y = find(y);
         if (x == y) {
             return;
         }
         if (rank[x] < rank[y]) {
             data[x] = y;
-        } else if (rank[x] > rank[y]) {
-            data[y] = x;
         } else {
             data[y] = x;
-            rank[x]++;
+            rank[x] += rank[x] == rank[y];
         }
     }
 };

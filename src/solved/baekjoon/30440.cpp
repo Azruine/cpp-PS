@@ -67,27 +67,6 @@ static int64_t area(Point const& a, Point const& b, Point const& c) {
 static auto ccw(Point const& a, Point const& b, Point const& c) {
     return area(a, b, c) <=> 0;
 }
-
-std::vector<Point> convex(std::vector<Point> const& ptrs) {
-    std::vector<Point> stk;
-    for (auto const& ptr : ptrs) {
-        while (stk.size() > 1
-               && ccw(stk[stk.size() - 2], stk[stk.size() - 1], ptr) <= 0) {
-            stk.pop_back();
-        }
-        stk.emplace_back(ptr);
-    }
-    size_t lower = stk.size();
-    for (auto const& ptr : ptrs | std::views::reverse | std::views::drop(1)) {
-        while (stk.size() > lower
-               && ccw(stk[stk.size() - 2], stk[stk.size() - 1], ptr) <= 0) {
-            stk.pop_back();
-        }
-        stk.emplace_back(ptr);
-    }
-    stk.pop_back();
-    return stk;
-}
 // static int64_t dist(Point const& a, Point const& b) {
 //     Point diff = a - b;
 //     return diff.dot(diff);
@@ -407,130 +386,121 @@ class Solver {
 
 public:
     void solve() {
-        cin >> n;
-        ptrs.resize(n);
-        for (auto& ptr : ptrs) {
+        cin >> n >> len;
+        ptrs.resize(n + 1);
+        ptr_idx.resize(n + 1);
+        std::ranges::iota(ptr_idx, 0);
+        for (auto& ptr : ptrs | std::views::drop(1)) {
             cin >> ptr;
         }
-        std::ranges::sort(ptrs);
-        auto res = geo::convex(ptrs);
-        cout << res.size();
+        std::ranges::sort(ptr_idx, std::less<>(),
+                          [&](auto x) { return ptrs[x]; });
+        std::vector<size_t> lower_ptrs;
+        for (auto i : ptr_idx) {
+            if (ptrs[i].square() > len * len) {
+                continue;
+            }
+            if (i == 0 || ptrs[i].y > 0) {
+                lower_ptrs.emplace_back(i);
+            }
+        }
+        std::vector<size_t> upper_ptrs(lower_ptrs.rbegin(), lower_ptrs.rend());
+        geo::HullTree upper(ptrs);
+        geo::HullTree lower(ptrs);
+        upper.init(upper_ptrs.size());
+        upper.set_leaf(upper_ptrs);
+        upper.build();
+        lower.init(lower_ptrs.size());
+        lower.set_leaf(lower_ptrs);
+        lower.build();
+        size_t cur = 0;
+        bool is_upper = false;
+        long double rem = len;
+        // std::cerr << "first loop\n";
+        while (true) {
+            auto [next, flip] = is_upper ? next_ccw(upper, lower, cur)
+                                         : next_ccw(lower, upper, cur);
+            // go to full hull
+            if (!next.has_value() || ptrs[next.value()].y <= ptrs[cur].y) {
+                break;
+            }
+            auto del = ptrs[next.value()] - ptrs[cur];
+            long double dist = del.square();
+            // remove far ptr
+            if (dist > rem * rem) {
+                // std::cerr << next.value() << '\n';
+                upper.erase(next.value());
+                lower.erase(next.value());
+                continue;
+            }
+            rem -= std::sqrt(dist);
+            if (cur == 0) {
+                // std::cerr << "0 removed\n";
+                upper.erase(0);
+                lower.erase(0);
+            }
+            cur = next.value();
+            is_upper ^= flip;
+        }
+        lower_ptrs.clear();
+        for (auto i : ptr_idx) {
+            if ((ptrs[i] - ptrs[cur]).square() > rem * rem) {
+                continue;
+            }
+            if (i != 0 || cur == 0) {
+                lower_ptrs.emplace_back(i);
+            }
+        }
+        upper_ptrs.assign(lower_ptrs.rbegin(), lower_ptrs.rend());
+        upper.init(upper_ptrs.size());
+        upper.set_leaf(upper_ptrs);
+        upper.build();
+        lower.init(lower_ptrs.size());
+        lower.set_leaf(lower_ptrs);
+        lower.build();
+        is_upper = upper.contains(cur);
+        size_t start = cur;
+        long double loop = 0;
+        // std::cerr << "second loop\n";
+        while (true) {
+            auto [next, flip] = is_upper ? next_ccw(upper, lower, cur)
+                                         : next_ccw(lower, upper, cur);
+            // exit
+            if (!next.has_value()) {
+                if (cur == 0) {
+                    cout << -1;
+                } else {
+                    cout << cur;
+                }
+                return;
+            }
+            auto del = ptrs[next.value()] - ptrs[cur];
+            long double dist = del.square();
+            // remove far ptr
+            if (dist > rem * rem) {
+                // std::cerr << next.value() << '\n';
+                upper.erase(next.value());
+                lower.erase(next.value());
+                start = cur;
+                loop = 0;
+                continue;
+            }
+            rem -= std::sqrt(dist);
+            loop += std::sqrt(dist);
+            if (cur == 0) {
+                std::cerr << "0 removed\n";
+                upper.erase(0);
+                lower.erase(0);
+                start = next.value();
+                loop = 0;
+            } else if (next.value() == start) {
+                rem = std::fmod(rem, loop);  // looooooop
+                loop = 0;
+            }
+            cur = next.value();
+            is_upper ^= flip;
+        }
     }
-    // void solve() {
-    //     cin >> n >> len;
-    //     ptrs.resize(n + 1);
-    //     ptr_idx.resize(n + 1);
-    //     std::ranges::iota(ptr_idx, 0);
-    //     for (auto& ptr : ptrs | std::views::drop(1)) {
-    //         cin >> ptr;
-    //     }
-    //     std::ranges::sort(ptr_idx, std::less<>(),
-    //                       [&](auto x) { return ptrs[x]; });
-    //     std::vector<size_t> lower_ptrs;
-    //     for (auto i : ptr_idx) {
-    //         if (ptrs[i].square() > len * len) {
-    //             continue;
-    //         }
-    //         if (i == 0 || ptrs[i].y > 0) {
-    //             lower_ptrs.emplace_back(i);
-    //         }
-    //     }
-    //     std::vector<size_t> upper_ptrs(lower_ptrs.rbegin(),
-    //     lower_ptrs.rend()); geo::HullTree upper(ptrs); geo::HullTree
-    //     lower(ptrs); upper.init(upper_ptrs.size());
-    //     upper.set_leaf(upper_ptrs);
-    //     upper.build();
-    //     lower.init(lower_ptrs.size());
-    //     lower.set_leaf(lower_ptrs);
-    //     lower.build();
-    //     size_t cur = 0;
-    //     bool is_upper = false;
-    //     long double rem = len;
-    //     // std::cerr << "first loop\n";
-    //     while (true) {
-    //         auto [next, flip] = is_upper ? next_ccw(upper, lower, cur)
-    //                                      : next_ccw(lower, upper, cur);
-    //         // go to full hull
-    //         if (!next.has_value() || ptrs[next.value()].y <= ptrs[cur].y) {
-    //             break;
-    //         }
-    //         auto del = ptrs[next.value()] - ptrs[cur];
-    //         long double dist = del.square();
-    //         // remove far ptr
-    //         if (dist > rem * rem) {
-    //             // std::cerr << next.value() << '\n';
-    //             upper.erase(next.value());
-    //             lower.erase(next.value());
-    //             continue;
-    //         }
-    //         rem -= std::sqrt(dist);
-    //         if (cur == 0) {
-    //             // std::cerr << "0 removed\n";
-    //             upper.erase(0);
-    //             lower.erase(0);
-    //         }
-    //         cur = next.value();
-    //         is_upper ^= flip;
-    //     }
-    //     lower_ptrs.clear();
-    //     for (auto i : ptr_idx) {
-    //         if ((ptrs[i] - ptrs[cur]).square() > rem * rem) {
-    //             continue;
-    //         }
-    //         if (i != 0 || cur == 0) {
-    //             lower_ptrs.emplace_back(i);
-    //         }
-    //     }
-    //     upper_ptrs.assign(lower_ptrs.rbegin(), lower_ptrs.rend());
-    //     upper.init(upper_ptrs.size());
-    //     upper.set_leaf(upper_ptrs);
-    //     upper.build();
-    //     lower.init(lower_ptrs.size());
-    //     lower.set_leaf(lower_ptrs);
-    //     lower.build();
-    //     is_upper = upper.contains(cur);
-    //     size_t start = cur;
-    //     long double loop = 0;
-    //     // std::cerr << "second loop\n";
-    //     while (true) {
-    //         auto [next, flip] = is_upper ? next_ccw(upper, lower, cur)
-    //                                      : next_ccw(lower, upper, cur);
-    //         // exit
-    //         if (!next.has_value()) {
-    //             if (cur == 0) {
-    //                 cout << -1;
-    //             } else {
-    //                 cout << cur;
-    //             }
-    //             return;
-    //         }
-    //         auto del = ptrs[next.value()] - ptrs[cur];
-    //         long double dist = del.square();
-    //         // remove far ptr
-    //         if (dist > rem * rem) {
-    //             // std::cerr << next.value() << '\n';
-    //             upper.erase(next.value());
-    //             lower.erase(next.value());
-    //             start = cur;
-    //             loop = 0;
-    //             continue;
-    //         }
-    //         rem -= std::sqrt(dist);
-    //         loop += std::sqrt(dist);
-    //         if (cur == 0) {
-    //             // std::cerr << "0 removed\n";
-    //             upper.erase(0);
-    //             lower.erase(0);
-    //             start = next.value();
-    //             loop = 0;
-    //         } else if (next.value() == start) {
-    //             rem = std::fmod(rem, loop);  // looooooop
-    //             loop = 0;
-    //         }
-    //         cur = next.value();
-    //         is_upper ^= flip;
-    //     }
-    // }
 };
 
 int main() {

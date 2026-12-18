@@ -5,6 +5,7 @@
 		"context": ".."
 	},
 	"init": true,
+	"runArgs": ["--name=cpp-ps"],
 	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
 	"customizations": {
 		"vscode": {
@@ -24,6 +25,9 @@
 				"llvm-vs-code-extensions.vscode-clangd"
 			]
 		}
+	},
+	"containerEnv": {
+		"DISPLAY": "disabled"
 	},
 	"remoteEnv": {
 		"DISPLAY": ""

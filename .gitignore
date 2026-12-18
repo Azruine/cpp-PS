@@ -12,5 +12,13 @@ CMakeFiles/
 !.devcontainer
 !.vscode
 
+# Share Zed launch and build tasks while keeping personal settings local.
+!/.zed/
+/.zed/*
+!/.zed/cpp.sh
+!/.zed/debug.json
+!/.zed/tasks.json
+!/.zed/windows-keymap.example.json
+
 .vscode/settings.json
 .vscode/cpp.code-snippets

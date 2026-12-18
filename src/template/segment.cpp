@@ -19,7 +19,7 @@ template <typename Op, typename T>
 concept LazySegmentOp =
     SegmentOp<Op, T>
     && requires(Op const& op, T& node, typename Op::lazy_type const& old_tag,
-                Op::lazy_type const& new_tag, std::size_t len) {
+                Op::lazy_type const& new_tag, size_t len) {
            { op.lazy_identity } -> std::convertible_to<typename Op::lazy_type>;
            { old_tag == new_tag } -> std::convertible_to<bool>;
            { op.apply(node, new_tag, len) } -> std::same_as<void>;
@@ -55,12 +55,12 @@ class SegTree {
 
     [[no_unique_address]] Op op{};
     [[no_unique_address]] Storage lazy{};
-    std::size_t length = 0;
-    std::size_t size = 1;
-    std::size_t height = 0;
+    size_t length = 0;
+    size_t size = 1;
+    size_t height = 0;
     std::vector<T> tree;
 
-    void apply(std::size_t pos, Tag const& value, std::size_t len)
+    void apply(size_t pos, Tag const& value, size_t len)
         requires has_lazy
     {
         op.apply(tree[pos], value, len);
@@ -69,8 +69,8 @@ class SegTree {
         }
     }
 
-    void build(std::size_t pos) {
-        std::size_t len = 2;
+    void build(size_t pos) {
+        size_t len = 2;
         while (pos > 1) {
             pos >>= 1;
             tree[pos] = op.combine(tree[pos << 1], tree[pos << 1 | 1]);
@@ -83,14 +83,14 @@ class SegTree {
         }
     }
 
-    void push(std::size_t pos) {
+    void push(size_t pos) {
         if constexpr (has_lazy) {
-            for (std::size_t level = height; level > 0; --level) {
-                std::size_t parent = pos >> level;
+            for (size_t level = height; level > 0; --level) {
+                size_t parent = pos >> level;
                 if (lazy.tags[parent] == op.lazy_identity) {
                     continue;
                 }
-                std::size_t child_len = std::size_t{1} << (level - 1);
+                size_t child_len = size_t{1} << (level - 1);
                 apply(parent << 1, lazy.tags[parent], child_len);
                 apply(parent << 1 | 1, lazy.tags[parent], child_len);
                 lazy.tags[parent] = op.lazy_identity;
@@ -99,7 +99,7 @@ class SegTree {
     }
 
 public:
-    void init(std::size_t n, Op operation = {}) {
+    void init(size_t n, Op operation = {}) {
         op = std::move(operation);
         length = n;
         size = 1;
@@ -116,20 +116,20 @@ public:
 
     // Initialization only: call after init(), before updates.
     void set_leaf(std::vector<T> const& nums) {
-        for (std::size_t i = 0; i < std::min(length, nums.size()); ++i) {
+        for (size_t i = 0; i < std::min(length, nums.size()); ++i) {
             tree[size + i] = nums[i];
         }
     }
 
     // Initialization only: call after set_leaf().
     void build_all() {
-        for (std::size_t i = size - 1; i > 0; --i) {
+        for (size_t i = size - 1; i > 0; --i) {
             tree[i] = op.combine(tree[i << 1], tree[i << 1 | 1]);
         }
     }
 
     // Kept under the original name; value is an Op-defined update tag.
-    void increase(std::size_t left, std::size_t right, Tag const& value)
+    void increase(size_t left, size_t right, Tag const& value)
         requires has_lazy
     {
         if (left >= right) {
@@ -137,11 +137,11 @@ public:
         }
         left += size;
         right += size;
-        std::size_t left0 = left;
-        std::size_t right0 = right;
+        size_t left0 = left;
+        size_t right0 = right;
         push(left0);
         push(right0 - 1);
-        std::size_t len = 1;
+        size_t len = 1;
         for (; left < right; left >>= 1, right >>= 1, len <<= 1) {
             if (left & 1) {
                 apply(left++, value, len);
@@ -154,14 +154,14 @@ public:
         build(right0 - 1);
     }
 
-    void set(std::size_t pos, T const& value) {
+    void set(size_t pos, T const& value) {
         pos += size;
         push(pos);
         tree[pos] = value;
         build(pos);
     }
 
-    T query(std::size_t left, std::size_t right) {
+    T query(size_t left, size_t right) {
         if (left >= right) {
             return op.identity;
         }
@@ -215,21 +215,21 @@ struct AddTag {
 // Lazy operations reuse the corresponding non-lazy combine/identity.
 template <typename T>
 struct LazySumOp : SumOp<T>, AddTag<T> {
-    static void apply(T& node, T const& tag, std::size_t len) {
+    static void apply(T& node, T const& tag, size_t len) {
         node += tag * static_cast<T>(len);
     }
 };
 
 template <typename T>
 struct LazyMaxOp : MaxOp<T>, AddTag<T> {
-    static void apply(T& node, T const& tag, std::size_t /*len*/) {
+    static void apply(T& node, T const& tag, size_t /*len*/) {
         node += tag;
     }
 };
 
 template <typename T>
 struct LazyMinOp : MinOp<T>, AddTag<T> {
-    static void apply(T& node, T const& tag, std::size_t /*len*/) {
+    static void apply(T& node, T const& tag, size_t /*len*/) {
         node += tag;
     }
 };

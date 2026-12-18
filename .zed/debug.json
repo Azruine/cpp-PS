@@ -1,0 +1,59 @@
+[
+  {
+    "label": "Active file · Launch w/ i (io → io)",
+    "adapter": "GDB",
+    "request": "launch",
+    "build": "PS: Build (file input)",
+    "program": "$ZED_WORKTREE_ROOT/build/zed-debug/launch/$ZED_FILENAME/program",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "gdb_args": [
+      "-iex",
+      "set exec-wrapper env < build/zed-debug/launch/$ZED_FILENAME/io.in > build/zed-debug/launch/$ZED_FILENAME/io.out"
+    ]
+  },
+  {
+    "label": "Active file · Launch w/o i (terminal → io)",
+    "adapter": "CodeLLDB",
+    "initCommands": [
+      "settings set target.disable-aslr false"
+    ],
+    "request": "launch",
+    "build": "PS: Build",
+    "program": "$ZED_WORKTREE_ROOT/build/zed-debug/launch/$ZED_FILENAME/program",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "terminal": "integrated",
+    "stdio": [
+      null,
+      "$ZED_WORKTREE_ROOT/build/zed-debug/launch/$ZED_FILENAME/io.out",
+      null
+    ]
+  },
+  {
+    "label": "Active file · Launch w/o io (terminal)",
+    "adapter": "CodeLLDB",
+    "initCommands": [
+      "settings set target.disable-aslr false"
+    ],
+    "request": "launch",
+    "build": "PS: Build",
+    "program": "$ZED_WORKTREE_ROOT/build/zed-debug/launch/$ZED_FILENAME/program",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "terminal": "integrated"
+  },
+  {
+    "label": "Active file · practice (dataStructure → dataStructure)",
+    "adapter": "GDB",
+    "request": "launch",
+    "build": {
+      "command": "bash .zed/cpp.sh build practice",
+      "cwd": "$ZED_WORKTREE_ROOT",
+      "save": "all"
+    },
+    "program": "$ZED_WORKTREE_ROOT/build/zed-debug/launch/$ZED_FILENAME/program",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "gdb_args": [
+      "-iex",
+      "set exec-wrapper env < build/zed-debug/launch/$ZED_FILENAME/dataStructure.in > build/zed-debug/launch/$ZED_FILENAME/dataStructure.out"
+    ]
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "context": "Editor && mode == full && (extension == cpp || extension == c)",
+    "bindings": {
+      "ctrl-f5": ["task::Spawn", { "task_name": "PS: Run $ZED_FILENAME (io → io)" }],
+      "ctrl-alt-m": ["task::Spawn", { "task_name": "PS: Memory" }],
+      "ctrl-alt-t": ["task::Spawn", { "task_name": "PS: Time w/ i" }],
+      "ctrl-alt-p": ["task::Spawn", { "task_name": "PS: Profile (gprof)" }]
+    }
+  }
+]

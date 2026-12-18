@@ -1,0 +1,64 @@
+[
+  {
+    "label": "PS: Run $ZED_FILENAME (io → io)",
+    "command": "bash .zed/cpp.sh run files",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "PS: Memory",
+    "command": "bash .zed/cpp.sh memory files",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "PS: Time w/ i",
+    "command": "bash .zed/cpp.sh time files",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "PS: Time w/o i",
+    "command": "bash .zed/cpp.sh time output",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "PS: Profile (gprof)",
+    "command": "bash .zed/cpp.sh profile files",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "PS: Run $ZED_FILENAME (terminal → io)",
+    "command": "bash .zed/cpp.sh run output",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "PS: Run $ZED_FILENAME (terminal)",
+    "command": "bash .zed/cpp.sh run terminal",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "PS: Run $ZED_FILENAME (practice)",
+    "command": "bash .zed/cpp.sh run practice",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all"
+  },
+  {
+    "label": "PS: Build",
+    "command": "bash .zed/cpp.sh build terminal",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "hide": "on_success"
+  },
+  {
+    "label": "PS: Build (file input)",
+    "command": "bash .zed/cpp.sh build files",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "hide": "on_success"
+  }
+]

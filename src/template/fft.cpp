@@ -12,6 +12,7 @@ template <typename T>
 class FFT {
     size_t cache_size = 1;
     std::vector<complex> roots;
+
     constexpr static double PI = std::numbers::pi_v<double>;
     constexpr static size_t NAIVE_THRESHOLD = 4096;
     constexpr static size_t NAIVE_SMALL = 32;
@@ -50,8 +51,8 @@ class FFT {
     }
 
     static complex mul(complex lhs, complex rhs) {
-        return {lhs.real() * rhs.real() - lhs.imag() * rhs.imag(),
-                lhs.real() * rhs.imag() + lhs.imag() * rhs.real()};
+        return {(lhs.real() * rhs.real()) - (lhs.imag() * rhs.imag()),
+                (lhs.real() * rhs.imag()) + (lhs.imag() * rhs.real())};
     }
 
     static void butterfly(complex& u, complex& v) {
@@ -65,9 +66,7 @@ class FFT {
         if (n == 1) {
             return;
         }
-
         fill_roots(n);
-
         for (size_t k = n >> 1; k >= 1; k >>= 1) {
             for (size_t i = 0; i < n; i += (k << 1)) {
                 butterfly(data[i], data[i + k]);
@@ -86,9 +85,7 @@ class FFT {
         if (n == 1) {
             return;
         }
-
         fill_roots(n);
-
         for (size_t k = 1; k < n; k <<= 1) {
             for (size_t i = 0; i < n; i += (k << 1)) {
                 butterfly(data[i], data[i + k]);
@@ -100,7 +97,6 @@ class FFT {
                 }
             }
         }
-
         double inv_n = 1.0 / static_cast<double>(n);
         for (auto& elem : data) {
             elem *= inv_n;
@@ -120,13 +116,11 @@ public:
             || lhs.size() * rhs.size() <= NAIVE_THRESHOLD) {
             return naive(lhs, rhs);
         }
-
         size_t res_size = lhs.size() + rhs.size() - 1;
         size_t n = 2;
         while (n < res_size) {
             n <<= 1;
         }
-
         std::vector<complex> data(n);
         for (size_t i = 0; i < lhs.size(); i++) {
             data[i].real(static_cast<double>(lhs[i]));
@@ -134,9 +128,7 @@ public:
         for (size_t i = 0; i < rhs.size(); i++) {
             data[i].imag(static_cast<double>(rhs[i]));
         }
-
         std::vector<T> ret(res_size);
-
         fft(data);
         for (size_t i = 0; i < n; i++) {
             data[i] = mul(data[i], data[i]);
@@ -145,7 +137,6 @@ public:
         for (size_t i = 0; i < res_size; i++) {
             ret[i] = static_cast<T>(std::lround(data[i].imag() * 0.5));
         }
-
         return ret;
     }
     std::vector<T> self_multiply(std::vector<T> const& vec) {
@@ -179,11 +170,6 @@ public:
 };  // namespace fft
 
 namespace ntt {
-template <typename T>
-constexpr static T as(auto&& x) noexcept {
-    return static_cast<T>(decltype(x)(x));
-}
-
 template <uint32_t MOD = 0>
 class Montgomery {
     constexpr static bool DYNAMIC = (MOD == 0);
@@ -200,8 +186,9 @@ class Montgomery {
         }
         return 0U - inv;
     }
+
     constexpr static uint32_t calc_r2(uint32_t m) {
-        return as<uint32_t>((0UL - m) % m % m);
+        return static_cast<uint32_t>((0UL - m) % m % m);
     }
 
 public:
@@ -235,22 +222,24 @@ public:
     }
 
     uint32_t reduce(uint64_t x) const {
-        auto t = as<uint32_t>(x) * mod_inv();
-        auto r = as<uint32_t>((x + (as<uint64_t>(t) * mod())) >> 32);
+        auto t = static_cast<uint32_t>(x) * mod_inv();
+        auto r = static_cast<uint32_t>((x + (static_cast<uint64_t>(t) * mod()))
+                                       >> 32);
         return r - (r >= mod() ? mod() : 0);
     }
 
     uint32_t reduce_lazy(uint64_t x) const {
-        auto t = as<uint32_t>(x) * mod_inv();
-        return as<uint32_t>((x + (as<uint64_t>(t) * mod())) >> 32);
+        auto t = static_cast<uint32_t>(x) * mod_inv();
+        return static_cast<uint32_t>((x + (static_cast<uint64_t>(t) * mod()))
+                                     >> 32);
     }
 
     uint32_t mul(uint32_t lhs, uint32_t rhs) const {
-        return reduce(as<uint64_t>(lhs) * rhs);
+        return reduce(static_cast<uint64_t>(lhs) * rhs);
     }
 
     uint32_t mul_lazy(uint32_t lhs, uint32_t rhs) const {
-        return reduce_lazy(as<uint64_t>(lhs) * rhs);
+        return reduce_lazy(static_cast<uint64_t>(lhs) * rhs);
     }
 
     uint32_t to_mont(uint32_t x) const { return mul(x, r2()); }
@@ -271,6 +260,7 @@ class NTT {
             return MOD;
         }
     }
+
     constexpr uint32_t mod_2() const { return mod() << 1; }
     constexpr size_t max_len() const {
         uint32_t x = mod() - 1;
@@ -303,7 +293,7 @@ class NTT {
             }
         }
         for (size_t i = 0; i < ret.size(); i++) {
-            ret[i] = as<uint32_t>(ret_64[i] % mod());
+            ret[i] = static_cast<uint32_t>(ret_64[i] % mod());
         }
         return ret;
     }
@@ -311,7 +301,7 @@ class NTT {
     Montgomery<MOD> mont;
     size_t cache_size = 1;
     uint32_t primitive_root;
-    std::vector<uint32_t> roots, inv_roots;
+    std::vector<uint32_t> roots;
 
     void fill_roots(size_t n) {
         if (n <= cache_size) {
@@ -321,16 +311,13 @@ class NTT {
             exit(-1);
         }
         roots.resize(n);
-        inv_roots.resize(n);
         for (size_t k = cache_size; k < n; k <<= 1) {
-            uint32_t root =
-                pow(primitive_root, (mod() - 1) / as<uint32_t>(k << 1));
+            uint32_t root = pow(primitive_root,
+                                (mod() - 1) / static_cast<uint32_t>(k << 1));
             uint32_t root_m = mont.to_mont(root);
-            uint32_t inv_root_m = mont.to_mont(pow(root, mod() - 2));
-            roots[k] = inv_roots[k] = mont.to_mont(1);
+            roots[k] = mont.to_mont(1);
             for (size_t j = 1; j < k; j++) {
                 roots[k + j] = mont.mul(roots[k + j - 1], root_m);
-                inv_roots[k + j] = mont.mul(inv_roots[k + j - 1], inv_root_m);
             }
         }
         cache_size = n;
@@ -353,7 +340,6 @@ class NTT {
         if (mod() == 998244353 || mod() == 469762049 || mod() == 167772161) {
             return 3;
         }
-
         std::vector<uint32_t> factors;
         uint32_t phi = mod() - 1;
         uint32_t rem = phi;
@@ -368,7 +354,6 @@ class NTT {
         if (rem > 1) {
             factors.emplace_back(rem);
         }
-
         for (uint32_t i = 2; i < mod(); i++) {
             bool is_primitive = true;
             for (uint32_t factor : factors) {
@@ -425,13 +410,13 @@ class NTT {
                 for (size_t j = 1; j < k; j++) {
                     auto& u = data[i + j];
                     auto& v = data[i + j + k];
-                    v = mont.mul_lazy(v, inv_roots[k + j]);
+                    v = mont.mul_lazy(v, mod() - roots[(k << 1) - j]);
                     butterfly(u, v);
                 }
             }
         }
-        auto inv_n =
-            as<uint32_t>((uint64_t{1} << (64 - std::countr_zero(n))) % mod());
+        auto inv_n = static_cast<uint32_t>(
+            (uint64_t{1} << (64 - std::countr_zero(n))) % mod());
         for (auto& elem : data) {
             elem = mont.mul(elem, inv_n);
         }
@@ -440,9 +425,18 @@ class NTT {
 public:
     NTT()
     requires(!DYNAMIC) : mont(), primitive_root(find_primitive_root()) {}
+
     explicit NTT(uint32_t m)
         requires DYNAMIC
         : mod_dyn(m), mont(m), primitive_root(find_primitive_root()) {}
+
+    constexpr uint32_t get_mod() const {
+        if constexpr (DYNAMIC) {
+            return mod_dyn;
+        } else {
+            return MOD;
+        }
+    }
 
     std::vector<uint32_t> multiply(std::vector<uint32_t> const& lhs,
                                    std::vector<uint32_t> const& rhs) {
@@ -456,29 +450,25 @@ public:
             || lhs.size() * rhs.size() <= NAIVE_THRESHOLD) {
             return naive(lhs, rhs);
         }
-
         size_t res_size = lhs.size() + rhs.size() - 1;
         size_t n = 2;
         while (n < res_size) {
             n <<= 1;
         }
         fill_roots(n);
-
-        std::vector<uint32_t> lhs_data(n), rhs_data(n);
+        std::vector<uint32_t> lhs_data(n);
+        std::vector<uint32_t> rhs_data(n);
         for (size_t i = 0; i < lhs.size(); i++) {
             lhs_data[i] = lhs[i] % mod();
         }
         for (size_t i = 0; i < rhs.size(); i++) {
             rhs_data[i] = rhs[i] % mod();
         }
-
         ntt(lhs_data);
         ntt(rhs_data);
-
         for (size_t i = 0; i < n; i++) {
             lhs_data[i] = mont.mul_lazy(lhs_data[i], rhs_data[i]);
         }
-
         ntt_inv(lhs_data);
         lhs_data.resize(res_size);
         return lhs_data;
@@ -497,20 +487,15 @@ public:
             n <<= 1;
         }
         fill_roots(n);
-
         std::vector<uint32_t> data(n);
         for (size_t i = 0; i < vec.size(); i++) {
             data[i] = vec[i] % mod();
         }
-
         ntt(data);
-
         for (size_t i = 0; i < n; i++) {
             data[i] = mont.mul_lazy(data[i], data[i]);
         }
-
         ntt_inv(data);
-
         data.resize(res_size);
         return data;
     }

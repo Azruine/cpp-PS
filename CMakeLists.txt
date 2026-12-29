@@ -68,5 +68,14 @@ if(CXX_SOURCES)
     add_executable(temp_leetcode src/temp_leetcode.cpp)
 endif()
 
+target_compile_options(temp PRIVATE
+    -fsanitize=undefined
+    -fno-sanitize-recover=all
+)
+
+target_link_options(temp PRIVATE
+    -fsanitize=undefined
+)
+
 set(CPACK_PROJECT_NAME ${PROJECT_NAME})
 set(CPACK_PROJECT_VERSION ${PROJECT_VERSION})

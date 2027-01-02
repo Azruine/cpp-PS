@@ -97,10 +97,6 @@ class FFT {
                 }
             }
         }
-        double inv_n = 1.0 / static_cast<double>(n);
-        for (auto& elem : data) {
-            elem *= inv_n;
-        }
     }
 
 public:
@@ -134,8 +130,9 @@ public:
             data[i] = mul(data[i], data[i]);
         }
         fft_inv(data);
+        double const scale = 0.5 / static_cast<double>(n);
         for (size_t i = 0; i < res_size; i++) {
-            ret[i] = static_cast<T>(std::lround(data[i].imag() * 0.5));
+            ret[i] = static_cast<T>(std::lround(data[i].imag() * scale));
         }
         return ret;
     }
@@ -161,8 +158,9 @@ public:
         }
         fft_inv(data);
         std::vector<T> ret(ret_size);
+        double const scale = 1.0 / static_cast<double>(n);
         for (size_t i = 0; i < ret_size; i++) {
-            ret[i] = static_cast<T>(std::lround(data[i].real()));
+            ret[i] = static_cast<T>(std::lround(data[i].real() * scale));
         }
         return ret;
     }
@@ -337,7 +335,8 @@ class NTT {
     }
 
     uint32_t find_primitive_root() const {
-        if (mod() == 998244353 || mod() == 469762049 || mod() == 167772161) {
+        if (mod() == 998'244'353 || mod() == 469'762'049
+            || mod() == 167'772'161) {
             return 3;
         }
         std::vector<uint32_t> factors;
@@ -415,8 +414,7 @@ class NTT {
                 }
             }
         }
-        auto inv_n = static_cast<uint32_t>(
-            (uint64_t{1} << (64 - std::countr_zero(n))) % mod());
+        auto inv_n = (1UL << (64 - std::countr_zero(n))) % mod();
         for (auto& elem : data) {
             elem = mont.mul(elem, inv_n);
         }
